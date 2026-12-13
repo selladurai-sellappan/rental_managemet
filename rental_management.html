@@ -467,7 +467,7 @@ tr:hover td{background:#fafcff}
           <table>
             <thead><tr>
               <th>House ID</th><th>Name</th>
-              <th>Contact</th><th>Rent (₹)</th><th>Deposit</th><th>Occupied On</th>
+              <th>Contact</th><th>Rent (₹)</th><th>Given Deposit</th><th>Discussed Deposit</th><th>Occupied On</th>
               <th>Rent Cycle</th><th>Status</th><th>Actions</th>
             </tr></thead>
             <tbody id="tenantBody"></tbody>
@@ -624,7 +624,8 @@ tr:hover td{background:#fafcff}
         <div class="form-group"><label>Aadhaar Number</label><input type="text" id="f_aadhaar" placeholder="12-digit Aadhaar"/></div>
         <div class="form-group full"><label>Aadhaar Address</label><input type="text" id="f_aadhaarAddr" placeholder="Address as on Aadhaar"/></div>
         <div class="form-group"><label>Rent Amount (₹) *</label><input type="number" id="f_rent" placeholder="Monthly rent" min="0"/></div>
-        <div class="form-group"><label>Deposit Amount (₹)</label><input type="number" id="f_deposit" placeholder="Security deposit" min="0"/></div>
+        <div class="form-group"><label>Given Deposit (₹)</label><input type="number" id="f_deposit" placeholder="Security deposit" min="0"/></div>
+        <div class="form-group"><label>Discussed Deposit (₹)</label><input type="number" id="f_discussedDeposit" placeholder="Deposit agreed" min="0"/></div>
         <div class="form-group"><label>Deposit Date</label><input type="date" id="f_depositDate"/></div>
         <div class="form-group"><label>Occupied Date</label><input type="date" id="f_occupiedDate"/></div>
         <div class="form-group"><label>Vacated On</label><input type="date" id="f_vacatedDate"/></div>
@@ -933,7 +934,7 @@ const T_FIELDS = [
   ['tenantId','Tenant ID'],['houseId','House ID'],['houseAddress','House Address'],
   ['firstName','First Name'],['lastName','Last Name'],['contact','Contact Number'],
   ['aadhaar','Aadhaar Number'],['aadhaarAddr','Aadhaar Address'],
-  ['rent','Rent Amount'],['deposit','Deposit Amount'],
+  ['rent','Rent Amount'],['deposit','Deposit Amount'],['discussedDeposit','Discussed Deposit'],
   ['depositDate','Deposit Date'],['occupiedDate','Occupied Date'],
   ['vacatedDate','Vacated On'],['keys','Keys Given'],
   ['agreement','Agreement Status'],['status','Active Status'],
@@ -969,7 +970,7 @@ const S_FIELDS = [['key','Key'],['value','Value']];
 // Each Excel sheet and its Supabase table. Column names are the jsField in snake_case (tenantId -> tenant_id).
 const TABLES = {
   tenants:  { table: 'tenants',        key: 'tenantId', fields: T_FIELDS,  sheet: 'Tenants',
-              numeric: ['rent','deposit','waterRate','meterPerfFactor','maintenanceCost'] },
+              numeric: ['rent','deposit','discussedDeposit','waterRate','meterPerfFactor','maintenanceCost'] },
   payments: { table: 'payments',       key: 'id',       fields: P_FIELDS,  sheet: 'Payments',
               numeric: ['rent','water','total','paidAmt','prevReading','currReading','unitsConsumed','waterRate','meterPerfFactor','maintenance','otherExpenses'] },
   expenses: { table: 'expenses',       key: 'id',       fields: E_FIELDS,  sheet: 'Expenses',      numeric: ['amount'] },
@@ -1843,8 +1844,8 @@ function savePaymentUpdate() {
 // ============================================================
 //  TENANTS
 // ============================================================
-const F_IDS = ['f_houseId','f_houseAddress','f_firstName','f_lastName','f_contact','f_aadhaar','f_aadhaarAddr','f_rent','f_deposit','f_depositDate','f_occupiedDate','f_vacatedDate','f_keys','f_agreement','f_status','f_waterRate','f_meterPerfFactor','f_maintenanceCost','f_rentCycle'];
-const F_KEYS = ['houseId','houseAddress','firstName','lastName','contact','aadhaar','aadhaarAddr','rent','deposit','depositDate','occupiedDate','vacatedDate','keys','agreement','status','waterRate','meterPerfFactor','maintenanceCost','rentCycle'];
+const F_IDS = ['f_houseId','f_houseAddress','f_firstName','f_lastName','f_contact','f_aadhaar','f_aadhaarAddr','f_rent','f_deposit','f_discussedDeposit','f_depositDate','f_occupiedDate','f_vacatedDate','f_keys','f_agreement','f_status','f_waterRate','f_meterPerfFactor','f_maintenanceCost','f_rentCycle'];
+const F_KEYS = ['houseId','houseAddress','firstName','lastName','contact','aadhaar','aadhaarAddr','rent','deposit','discussedDeposit','depositDate','occupiedDate','vacatedDate','keys','agreement','status','waterRate','meterPerfFactor','maintenanceCost','rentCycle'];
 
 function openTenantModal(editId) {
   _editTid = editId || null;
@@ -1897,7 +1898,7 @@ function renderTenantsTable() {
   const totalDeposit = list.reduce((s,t) => s + (parseFloat(t.deposit)||0), 0);
   const shown = `${list.length} ${status ? status.toLowerCase() + ' ' : ''}tenant${list.length===1?'':'s'}`;
   document.getElementById('tenantStats').innerHTML = `
-    <div class="stat-card"><div class="lbl">Total Deposit</div><div class="val" style="color:#2c5282">₹${fmt(totalDeposit)}</div><div class="sub">${shown}</div></div>
+    <div class="stat-card"><div class="lbl">Total Given Deposit</div><div class="val" style="color:#2c5282">₹${fmt(totalDeposit)}</div><div class="sub">${shown}</div></div>
     <div class="stat-card"><div class="lbl">Total Rent</div><div class="val" style="color:#38a169">₹${fmt(totalRent)}</div><div class="sub">${shown} · per month</div></div>`;
   const tbody = document.getElementById('tenantBody');
   const empty = document.getElementById('tenantEmpty');
@@ -1909,6 +1910,7 @@ function renderTenantsTable() {
     <td>${t.contact||'—'}</td>
     <td>₹${fmt(parseFloat(t.rent)||0)}</td>
     <td>${t.deposit ? '₹'+fmt(parseFloat(t.deposit)||0) : '—'}</td>
+    <td>${t.discussedDeposit ? '₹'+fmt(parseFloat(t.discussedDeposit)||0) : '—'}</td>
     <td>${t.occupiedDate||'—'}</td>
     <td>${t.rentCycle||'1st of every month'}</td>
     <td><span class="badge ${t.status==='Active'?'badge-active':'badge-inactive'}">${t.status}</span></td>
@@ -1930,7 +1932,8 @@ function viewTenant(id) {
     ${row('Contact Number', t.contact)} ${row('Aadhaar Number', t.aadhaar)}
     ${row('Aadhaar Address', t.aadhaarAddr)}
     ${row('Rent Amount', t.rent ? `₹${fmt(parseFloat(t.rent))}` : '')}
-    ${row('Deposit Amount', t.deposit ? `₹${fmt(parseFloat(t.deposit))}` : '')}
+    ${row('Given Deposit', t.deposit ? `₹${fmt(parseFloat(t.deposit))}` : '')}
+    ${row('Discussed Deposit', t.discussedDeposit ? `₹${fmt(parseFloat(t.discussedDeposit))}` : '')}
     ${row('Deposit Date', t.depositDate)} ${row('Occupied Date', t.occupiedDate)}
     ${row('Vacated On', t.vacatedDate)} ${row('Keys Given', t.keys)}
     ${row('Agreement', t.agreement ? `<span class="badge ${ABADGE[t.agreement]||'badge-ghost'}">${t.agreement}</span>` : '')}
@@ -2827,6 +2830,7 @@ function downloadTenantsReport(btn) {
       t.aadhaar || '—',
       money(t.rent),
       money(t.deposit),
+      money(t.discussedDeposit),
       t.depositDate || '—',
       t.occupiedDate || '—',
       t.agreement || '—'
@@ -2841,16 +2845,16 @@ function downloadTenantsReport(btn) {
 
     pdf.autoTable({
       startY: 28,
-      head: [['House ID', 'Full Name', 'Contact Number', 'Aadhaar Number', 'Rent', 'Deposit', 'Deposit Date', 'Occupied On', 'Agreement']],
+      head: [['House ID', 'Full Name', 'Contact Number', 'Aadhaar Number', 'Rent', 'Given Deposit', 'Discussed Deposit', 'Deposit Date', 'Occupied On', 'Agreement']],
       body: rows,
       styles: {font: 'helvetica', fontSize: 9, cellPadding: 2.5, valign: 'middle'},
       headStyles: {fillColor: [26, 60, 94], textColor: 255, fontStyle: 'bold'},
       alternateRowStyles: {fillColor: [247, 250, 252]},
-      columnStyles: {0: {fontStyle: 'bold'}, 4: {halign: 'right'}, 5: {halign: 'right'}},
+      columnStyles: {0: {fontStyle: 'bold'}, 4: {halign: 'right'}, 5: {halign: 'right'}, 6: {halign: 'right'}},
       margin: {left: 14, right: 14},
       didParseCell: data => {
-        // right-align the Rent and Deposit headings to match their amounts
-        if (data.section === 'head' && (data.column.index === 4 || data.column.index === 5)) data.cell.styles.halign = 'right';
+        // right-align the Rent and both Deposit headings to match their amounts
+        if (data.section === 'head' && data.column.index >= 4 && data.column.index <= 6) data.cell.styles.halign = 'right';
       },
       didDrawPage: () => {
         const page = pdf.internal.getCurrentPageInfo().pageNumber;
