@@ -103,6 +103,8 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f0f2f5;color:#333}
 .dash-tab.active{background:#fff;color:#1a3c5e;box-shadow:0 1px 4px rgba(0,0,0,.1)}
 .search-bar{padding:7px 13px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;outline:none;width:210px}
 .search-bar:focus{border-color:#2d6a9f}
+.filter-row{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
+.filter-row select.search-bar{width:auto;min-width:130px;flex:0 0 auto}
 table{width:100%;border-collapse:collapse}
 th{background:#f8fafc;padding:11px 14px;text-align:left;font-size:11px;font-weight:700;color:#777;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
 td{padding:11px 14px;font-size:13px;border-top:1px solid #f5f5f5;vertical-align:middle}
@@ -242,6 +244,9 @@ tr:hover td{background:#fafcff}
 
   /* Search bar full width */
   .search-bar{width:100%}
+  .filter-row .search-bar{min-width:0}
+  .filter-row input.search-bar{flex:1}
+  .filter-row select.search-bar{width:auto;min-width:0}
   .table-header{flex-direction:column;align-items:stretch;gap:8px}
   .dash-tab{flex:1}
 
@@ -460,9 +465,9 @@ tr:hover td{background:#fafcff}
       <div class="table-container">
         <div class="table-header">
           <h3>All Tenants</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="filter-row">
             <input class="search-bar" type="text" placeholder="Search…" oninput="renderTenantsTable()" id="tenantSearch"/>
-            <select class="search-bar" style="width:auto;min-width:150px" onchange="renderTenantsTable()" id="tenantStatusFilter">
+            <select class="search-bar" onchange="renderTenantsTable()" id="tenantStatusFilter">
               <option value="">All Statuses</option>
               <option value="Active" selected>Active</option><option value="Inactive">Inactive</option>
             </select>
@@ -1915,7 +1920,7 @@ function renderTenantsTable() {
   const shown = `${list.length} ${status ? status.toLowerCase() + ' ' : ''}tenant${list.length===1?'':'s'}`;
   document.getElementById('tenantStats').innerHTML = `
     <div class="stat-card"><div class="lbl">Total Given Deposit</div><div class="val" style="color:#2c5282">₹${fmt(totalDeposit)}</div><div class="sub">${shown}</div></div>
-    <div class="stat-card"><div class="lbl">Total Rent</div><div class="val" style="color:#38a169">₹${fmt(totalRent)}</div><div class="sub">${shown} · per month</div></div>`;
+    <div class="stat-card"><div class="lbl">Total Rent</div><div class="val" style="color:#38a169">₹${fmt(totalRent)}</div><div class="sub">${shown}</div></div>`;
   const tbody = document.getElementById('tenantBody');
   const empty = document.getElementById('tenantEmpty');
   if (!list.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
