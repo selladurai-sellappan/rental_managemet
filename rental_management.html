@@ -387,9 +387,7 @@ tr:hover td{background:#fafcff}
           <p>Monthly rent collection overview</p>
         </div>
         <div class="header-actions">
-          <button class="btn btn-excel" onclick="exportExcel()">⬇ Export Excel</button>
           <button class="btn btn-outline" onclick="generateMonthlyReport(this)">📄 Monthly Report</button>
-          <button class="btn btn-danger" onclick="clearMonth()">🗑 Clear Month</button>
           <button class="btn btn-primary" onclick="openInitiateModal()">+ Initiate New Month</button>
         </div>
       </div>
@@ -448,15 +446,21 @@ tr:hover td{background:#fafcff}
       <div class="page-header">
         <div class="page-title"><h2>Tenants</h2><p>Manage all tenant details</p></div>
         <div class="header-actions">
-          <button class="btn btn-excel" onclick="exportExcel()">⬇ Export Excel</button>
           <button class="btn btn-outline" onclick="downloadTenantsReport(this)">⬇ Tenants Report</button>
           <button class="btn btn-primary" onclick="openTenantModal(null)">+ Add New Tenant</button>
         </div>
       </div>
+      <div class="stats-grid" id="tenantStats" style="grid-template-columns:repeat(2,1fr)"></div>
       <div class="table-container">
         <div class="table-header">
           <h3>All Tenants</h3>
-          <input class="search-bar" type="text" placeholder="Search…" oninput="renderTenantsTable()" id="tenantSearch"/>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input class="search-bar" type="text" placeholder="Search…" oninput="renderTenantsTable()" id="tenantSearch"/>
+            <select class="search-bar" style="width:auto;min-width:150px" onchange="renderTenantsTable()" id="tenantStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Active" selected>Active</option><option value="Inactive">Inactive</option>
+            </select>
+          </div>
         </div>
         <div style="overflow-x:auto">
           <table>
@@ -476,7 +480,6 @@ tr:hover td{background:#fafcff}
     <div id="paymentsView" class="view">
       <div class="page-header">
         <div class="page-title"><h2>Payment Records</h2><p>Complete rental payment history</p></div>
-        <button class="btn btn-excel" onclick="exportExcel()">⬇ Export Excel</button>
       </div>
       <div class="table-container">
         <div class="table-header">
@@ -507,7 +510,6 @@ tr:hover td{background:#fafcff}
       <div class="page-header">
         <div class="page-title"><h2>Expenses</h2><p>Monthly building expense records</p></div>
         <div class="header-actions">
-          <button class="btn btn-excel" onclick="exportExcel()">⬇ Export Excel</button>
           <button class="btn btn-primary" onclick="openExpenseModal(null)">+ Add Expense</button>
         </div>
       </div>
@@ -913,7 +915,7 @@ tr:hover td{background:#fafcff}
 // ============================================================
 //  LOCAL EXCEL DATABASE + SUPABASE SYNC
 //  The Excel workbook saved on this device is the app's database, so everything
-//  works offline. Every 10 seconds (when online and logged in) this device pulls
+//  works offline. Every minute (when online and logged in) this device pulls
 //  changes made on other devices from Supabase and sends its own changes up.
 //  If the same record was changed on two devices, the later change wins.
 // ============================================================
@@ -923,7 +925,7 @@ tr:hover td{background:#fafcff}
 //  NEVER put the service_role key here.)
 const SUPABASE_URL = 'https://ouwdrlssfdpvwxshvdnk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_u9FPvR3k-9841w2I5Rrh5Q_Ac_s2Y7Y';
-const SYNC_INTERVAL_MS = 10000;
+const SYNC_INTERVAL_MS = 60000;
 
 // Column definitions: [jsField, Excel column header]
 const T_FIELDS = [
@@ -1127,7 +1129,7 @@ const setPayments = ps  => setRecords('payments', ps);
 const setExpenses = es  => setRecords('expenses', es);
 const setMonthExp = mes => setRecords('monthExp', mes);
 
-/* ---- the 10-second sync ---- */
+/* ---- the 1-minute sync ---- */
 function startSync() {
   clearInterval(syncTimer);
   syncTimer = setInterval(syncNow, SYNC_INTERVAL_MS);
@@ -1883,11 +1885,19 @@ function deleteTenant(id) {
 function renderTenantsTable() {
   const ts = getTenants();
   const q  = (document.getElementById('tenantSearch')?.value||'').toLowerCase();
+  const status = document.getElementById('tenantStatusFilter')?.value||'';
   const list = ts.filter(t => {
+    if (status && t.status !== status) return false;
     if (!q) return true;
     const name = ((t.firstName||'')+' '+(t.lastName||'')).toLowerCase();
     return name.includes(q)||t.houseId.toLowerCase().includes(q);
   }).sort((a,b) => byId(a.houseId, b.houseId));
+  const totalRent    = list.reduce((s,t) => s + (parseFloat(t.rent)||0), 0);
+  const totalDeposit = list.reduce((s,t) => s + (parseFloat(t.deposit)||0), 0);
+  const shown = `${list.length} ${status ? status.toLowerCase() + ' ' : ''}tenant${list.length===1?'':'s'}`;
+  document.getElementById('tenantStats').innerHTML = `
+    <div class="stat-card"><div class="lbl">Total Deposit</div><div class="val" style="color:#2c5282">₹${fmt(totalDeposit)}</div><div class="sub">${shown}</div></div>
+    <div class="stat-card"><div class="lbl">Total Rent</div><div class="val" style="color:#38a169">₹${fmt(totalRent)}</div><div class="sub">${shown} · per month</div></div>`;
   const tbody = document.getElementById('tenantBody');
   const empty = document.getElementById('tenantEmpty');
   if (!list.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
@@ -2299,18 +2309,6 @@ async function htmlToPdf(html, fileName) {
   } finally {
     frame.remove();
   }
-}
-
-function clearMonth() {
-  const m        = document.getElementById('dashMonth').value;
-  if (!m) { alert('Please select a month first.'); return; }
-  const pCount   = getPayments().filter(p => p.month === m).length;
-  const eCount   = getMonthExp().filter(x => x.month === m).length;
-  if (!pCount && !eCount) { alert(`No records found for ${fmtMonth(m)}.`); return; }
-  if (!confirm(`Delete ALL payment (${pCount}) and expense (${eCount}) record(s) for ${fmtMonth(m)}?\nThis cannot be undone.`)) return;
-  setPayments(getPayments().filter(p => p.month !== m));
-  setMonthExp(getMonthExp().filter(x => x.month !== m));
-  renderDashboard();
 }
 
 // ============================================================
