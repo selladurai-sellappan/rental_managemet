@@ -98,6 +98,9 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f0f2f5;color:#333}
 .table-container{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow:hidden}
 .table-header{padding:14px 18px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .table-header h3{font-size:14px;font-weight:700;color:#1a3c5e}
+.dash-tabs{display:flex;gap:4px;background:#f0f4f8;padding:4px;border-radius:9px}
+.dash-tab{border:0;background:transparent;padding:7px 16px;border-radius:7px;font-size:14px;font-weight:700;color:#718096;cursor:pointer}
+.dash-tab.active{background:#fff;color:#1a3c5e;box-shadow:0 1px 4px rgba(0,0,0,.1)}
 .search-bar{padding:7px 13px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;outline:none;width:210px}
 .search-bar:focus{border-color:#2d6a9f}
 table{width:100%;border-collapse:collapse}
@@ -240,6 +243,7 @@ tr:hover td{background:#fafcff}
   /* Search bar full width */
   .search-bar{width:100%}
   .table-header{flex-direction:column;align-items:stretch;gap:8px}
+  .dash-tab{flex:1}
 
   /* Month bar */
   .month-bar{gap:10px;padding:12px 14px}
@@ -396,14 +400,24 @@ tr:hover td{background:#fafcff}
         <label>Month:</label>
         <input type="month" id="dashMonth" onchange="renderDashboard()"/>
       </div>
+      <!-- DASHBOARD TABS: Payments | Expenses -->
       <div class="table-container">
         <div class="table-header">
-          <h3>Payment Status</h3>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="dash-tabs" role="tablist">
+            <button class="dash-tab active" id="dashTabPay" role="tab" onclick="switchDashTab('pay')">Payments</button>
+            <button class="dash-tab" id="dashTabExp" role="tab" onclick="switchDashTab('exp')">Expenses</button>
+          </div>
+          <div id="dashPayControls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <button class="btn btn-danger btn-sm" id="clearSelectedBtn" onclick="clearSelected()" style="display:none">🗑 Clear Selected</button>
             <input class="search-bar" type="text" placeholder="Search house / tenant / status…" oninput="renderDashTable()" id="dashSearch"/>
           </div>
+          <div id="dashExpControls" style="display:none;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-danger btn-sm" id="clearExpSelectedBtn" onclick="clearExpSelected()" style="display:none">🗑 Clear Selected</button>
+            <input class="search-bar" type="text" placeholder="Search building / category / status…" oninput="renderDashExpenses();onExpCheck()" id="dashExpSearch"/>
+            <button class="btn btn-primary btn-sm" onclick="openDashAddModal()">+ Add Expense</button>
+          </div>
         </div>
+        <div id="dashPayPane">
         <div style="overflow-x:auto">
           <table>
             <thead><tr>
@@ -416,18 +430,8 @@ tr:hover td{background:#fafcff}
           </table>
         </div>
         <div class="empty-state" id="dashEmpty" style="display:none">No records for this month. Click "Initiate New Month" to create payment records.</div>
-      </div>
-
-      <!-- DASHBOARD EXPENSES SECTION -->
-      <div class="table-container" style="margin-top:22px">
-        <div class="table-header">
-          <h3>Expenses</h3>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <button class="btn btn-danger btn-sm" id="clearExpSelectedBtn" onclick="clearExpSelected()" style="display:none">🗑 Clear Selected</button>
-            <input class="search-bar" type="text" placeholder="Search building / category / status…" oninput="renderDashExpenses();onExpCheck()" id="dashExpSearch"/>
-            <button class="btn btn-primary btn-sm" onclick="openDashAddModal()">+ Add Expense</button>
-          </div>
         </div>
+        <div id="dashExpPane" style="display:none">
         <div style="overflow-x:auto">
           <table>
             <thead><tr>
@@ -439,6 +443,7 @@ tr:hover td{background:#fafcff}
           </table>
         </div>
         <div class="empty-state" id="dashExpEmpty" style="display:none">No expenses recorded for this month. Click "+ Add Expense" to add one.</div>
+        </div>
       </div>
     </div>
 
@@ -1594,6 +1599,17 @@ window.onload = async () => {
 // ============================================================
 //  NAVIGATION
 // ============================================================
+// Dashboard tabs: 'pay' = Payments, 'exp' = Expenses
+function switchDashTab(tab) {
+  const pay = tab !== 'exp';
+  document.getElementById('dashTabPay').classList.toggle('active', pay);
+  document.getElementById('dashTabExp').classList.toggle('active', !pay);
+  document.getElementById('dashPayPane').style.display     = pay ? '' : 'none';
+  document.getElementById('dashExpPane').style.display     = pay ? 'none' : '';
+  document.getElementById('dashPayControls').style.display = pay ? 'flex' : 'none';
+  document.getElementById('dashExpControls').style.display = pay ? 'none' : 'flex';
+}
+
 function showView(v) {
   ['dashboard','tenants','payments','expenses'].forEach(x => {
     document.getElementById(x+'View').classList.remove('active');
@@ -1604,7 +1620,7 @@ function showView(v) {
   const n  = document.getElementById('nav-'+v); if(n)  n.classList.add('active');
   const sd = document.getElementById('sd-'+v);  if(sd) sd.classList.add('active');
   closeSideMenu();
-  if (v==='dashboard') renderDashboard();
+  if (v==='dashboard') { switchDashTab('pay'); renderDashboard(); }
   if (v==='tenants')   renderTenantsTable();
   if (v==='payments')  renderPaymentsTable();
   if (v==='expenses')  renderExpensesView();
