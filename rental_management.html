@@ -2437,7 +2437,7 @@ function openDashAddModal() {
   document.getElementById('df_buildingId').value = '';
   document.getElementById('df_category').value   = '';
   document.getElementById('df_consumerNo').value = '';
-  document.getElementById('df_amount').value     = '';
+  document.getElementById('df_amount').value     = '0';
   document.getElementById('df_payDate').value    = '';
   openModal('dashFullModal');
 }
@@ -2451,7 +2451,7 @@ function openDashEditModal(meId) {
   document.getElementById('df_buildingId').value = x.buildingId||'';
   document.getElementById('df_category').value   = x.category||'';
   document.getElementById('df_consumerNo').value = x.consumerNo||'';
-  document.getElementById('df_amount').value     = x.amount||'';
+  document.getElementById('df_amount').value     = (x.amount === undefined || x.amount === null || x.amount === '') ? '0' : x.amount;
   document.getElementById('df_status').value     = x.status||'Pending';
   document.getElementById('df_payDate').value    = x.payDate||'';
   openModal('dashFullModal');
