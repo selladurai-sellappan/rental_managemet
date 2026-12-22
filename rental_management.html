@@ -2531,12 +2531,12 @@ function openExpenseModal(editId) {
     document.getElementById('ex_buildingId').value = e.buildingId||'';
     document.getElementById('ex_category').value   = e.category||'';
     document.getElementById('ex_consumerNo').value = e.consumerNo||'';
-    document.getElementById('ex_amount').value     = e.amount||'';
+    document.getElementById('ex_amount').value     = (e.amount === undefined || e.amount === null || e.amount === '') ? '0' : e.amount;
   } else {
     document.getElementById('ex_buildingId').value = '';
     document.getElementById('ex_category').value   = '';
     document.getElementById('ex_consumerNo').value = '';
-    document.getElementById('ex_amount').value     = '';
+    document.getElementById('ex_amount').value     = '0';
   }
   openModal('expenseModal');
 }
