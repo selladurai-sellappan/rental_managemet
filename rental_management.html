@@ -442,8 +442,8 @@ tr.row-renewal-due td,tr.row-renewal-due:hover td{background:#fed7d7}
           <table>
             <thead><tr>
               <th style="width:38px;text-align:center"><input type="checkbox" id="expSelectAll" onchange="toggleExpSelectAll(this)" title="Select all"/></th>
-              <th>Building ID</th><th>Category of Bill</th><th>Consumer No.</th>
-              <th>Amount (₹)</th><th>Status</th><th>Payment Date</th><th>Action</th>
+              <th>Building ID</th><th>Status</th><th>Amount (₹)</th>
+              <th>Consumer No.</th><th>Payment Date</th><th>Category of Bill</th><th>Action</th>
             </tr></thead>
             <tbody id="dashExpBody"></tbody>
           </table>
@@ -2412,11 +2412,11 @@ function renderDashExpenses() {
   tbody.innerHTML = list.map(x => `<tr>
     <td style="text-align:center"><input type="checkbox" class="exp-check" data-meid="${x.id}" onchange="onExpCheck()"/></td>
     <td><strong>${x.buildingId}</strong></td>
-    <td>${x.category}</td>
-    <td>${x.consumerNo||'—'}</td>
-    <td>₹${fmt(parseFloat(x.amount)||0)}</td>
     <td><span class="badge ${BADGE[x.status]||'badge-pending'}">${x.status}</span></td>
+    <td>₹${fmt(parseFloat(x.amount)||0)}</td>
+    <td>${x.consumerNo||'—'}</td>
     <td>${x.payDate||'—'}</td>
+    <td>${x.category}</td>
     <td><div class="actions-row icons">
       <button class="btn btn-outline btn-sm btn-icon" title="Edit" aria-label="Edit" onclick="openDashEditModal('${x.id}')">✏️</button>
       <button class="btn btn-danger btn-sm btn-icon" title="Delete" aria-label="Delete" onclick="deleteDashExp('${x.id}')">🗑️</button>
