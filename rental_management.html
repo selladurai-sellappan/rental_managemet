@@ -669,7 +669,7 @@ tr.row-renewal-due td,tr.row-renewal-due:hover td{background:#fed7d7}
         </div>
         <div class="form-group" style="background:#f0fff4;border-radius:8px;padding:14px;border:1.5px solid #9ae6b4">
           <label style="color:#276749">📅 Rent Cycle</label>
-          <input type="text" id="f_rentCycle" placeholder="e.g. 1st of every month" style="margin-top:6px"/>
+          <input type="text" id="f_rentCycle" placeholder="e.g. 1st" style="margin-top:6px"/>
           <p style="font-size:11px;color:#718096;margin-top:6px">When rent is due each month for this tenant.</p>
         </div>
       </div>
@@ -1878,7 +1878,7 @@ function openTenantModal(editId) {
     const t = getTenants().find(x => x.tenantId === editId) || {};
     F_KEYS.forEach((k,i) => { const el=document.getElementById(F_IDS[i]); if(el) el.value=t[k]||''; });
   } else {
-    F_KEYS.forEach((k,i) => { const el=document.getElementById(F_IDS[i]); if(el) el.value=k==='status'?'Active':k==='rentCycle'?'1st of every month':''; });
+    F_KEYS.forEach((k,i) => { const el=document.getElementById(F_IDS[i]); if(el) el.value=k==='status'?'Active':k==='rentCycle'?'1st':''; });
   }
   openModal('tenantModal');
 }
@@ -1947,7 +1947,7 @@ function renderTenantsTable() {
     <td>${t.discussedDeposit ? '₹'+fmt(parseFloat(t.discussedDeposit)||0) : '—'}</td>
     <td>${t.occupiedDate||'—'}</td>
     <td>${t.renewalDate||'—'}</td>
-    <td>${t.rentCycle||'1st of every month'}</td>
+    <td>${t.rentCycle||'1st'}</td>
     <td><span class="badge ${t.status==='Active'?'badge-active':'badge-inactive'}">${t.status}</span></td>
     <td><div class="actions-row icons">
       <button class="btn btn-outline btn-sm btn-icon" title="View" aria-label="View" onclick="viewTenant('${t.tenantId}')">👁️</button>
@@ -1976,7 +1976,7 @@ function viewTenant(id) {
     ${row('Active Status', `<span class="badge ${t.status==='Active'?'badge-active':'badge-inactive'}">${t.status}</span>`)}
     ${row('💧 Water Rate', t.waterRate ? `₹${fmt(parseFloat(t.waterRate))} per unit` : `₹${fmt(getWaterRate())} per unit <span style="color:#aaa;font-size:11px">(global default)</span>`)}
     ${row('🔧 Maintenance', t.maintenanceCost ? `₹${fmt(parseFloat(t.maintenanceCost))} per month` : '—')}
-    ${row('📅 Rent Cycle', t.rentCycle || '1st of every month')}`;
+    ${row('📅 Rent Cycle', t.rentCycle || '1st')}`;
   openModal('viewTenantModal');
 }
 
