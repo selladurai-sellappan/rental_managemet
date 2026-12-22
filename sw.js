@@ -1,4 +1,4 @@
-const CACHE = 'rentease-v13';
+const CACHE = 'rentease-v14';
 const ASSETS = [
   '/rental_management.html',
   '/manifest.json',
